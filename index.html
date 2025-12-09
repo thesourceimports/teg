@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weingut Tegernseerhof Sales Dashboard</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Fonts -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .whitespace-cell { transition: all 0.2s; }
+        .whitespace-cell:hover { background-color: #f8fafc; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 h-screen flex flex-col overflow-hidden">
+
+    <div class="flex flex-1 flex-col md:flex-row h-full overflow-hidden">
+        
+        <!-- SIDEBAR -->
+        <aside class="w-full md:w-64 bg-slate-900 text-slate-300 flex flex-col flex-shrink-0 h-full overflow-y-auto z-20">
+            <div class="p-6 border-b border-slate-800">
+                <h1 class="text-xl font-bold text-white tracking-tight">Tegernseerhof</h1>
+                <p class="text-xs text-slate-500 uppercase tracking-widest mt-1">Sales Intelligence</p>
+            </div>
+            
+            <nav class="flex-1 p-4 space-y-1">
+                <button onclick="switchTab('dashboard')" id="nav-dashboard" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors bg-slate-800 text-white">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                    <span class="font-medium">Dashboard</span>
+                </button>
+                <button onclick="switchTab('whitespace')" id="nav-whitespace" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors hover:bg-slate-800/50">
+                    <i data-lucide="grid" class="w-5 h-5"></i>
+                    <span class="font-medium">White Space Report</span>
+                </button>
+                <button onclick="switchTab('data')" id="nav-data" class="w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors hover:bg-slate-800/50">
+                    <i data-lucide="file-text" class="w-5 h-5"></i>
+                    <span class="font-medium">Data Input</span>
+                </button>
+            </nav>
+
+            <!-- PRODUCER CONTEXT -->
+            <div class="p-6 bg-slate-950/50 border-t border-slate-800 mt-auto">
+                <div class="flex items-center space-x-2 mb-3 text-yellow-500">
+                    <i data-lucide="mountain" class="w-4 h-4"></i>
+                    <span class="text-xs font-bold uppercase tracking-wider">The Source: Context</span>
+                </div>
+                <div class="space-y-4 text-sm leading-relaxed text-slate-400">
+                    <p>
+                        <strong class="text-slate-200">Martin Mittelbach</strong> (5th Gen) runs this historic estate (est. 1176) in the <strong class="text-slate-200">Wachau</strong>.
+                    </p>
+                    <p>
+                        <span class="text-slate-500 text-xs uppercase font-bold block mb-1">Style</span>
+                        "Laser beams." No botrytis. Stainless steel only. Intense, focused, intellectual.
+                    </p>
+                    <p>
+                        <span class="text-slate-500 text-xs uppercase font-bold block mb-1">Terroir</span>
+                        Eastern Wachau. Gneiss & Loess soils. Climatic tension between Pannonian heat and Alpine cold.
+                    </p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-1 overflow-y-auto p-4 md:p-8 bg-slate-50" id="main-scroll">
+            
+            <!-- HEADER -->
+            <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900" id="page-title">Performance Overview</h2>
+                    <p class="text-sm text-slate-500 mt-1" id="data-status">Viewing Sample Data</p>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <span id="demo-badge" class="px-3 py-1 bg-yellow-100 text-yellow-800 text-xs font-bold rounded-full border border-yellow-200">
+                        Demo Mode
+                    </span>
+                    <button onclick="switchTab('data')" class="flex items-center space-x-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-md text-sm font-medium hover:bg-slate-50 transition-colors shadow-sm">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        <span>Import CSV</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- DASHBOARD VIEW -->
+            <div id="view-dashboard" class="space-y-6 block">
+                <!-- KPIs -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- KPI 1 -->
+                    <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Revenue</p>
+                            <h3 class="text-2xl font-bold text-slate-800 mt-1" id="kpi-revenue">$0</h3>
+                            <p class="text-xs text-slate-500 mt-1" id="kpi-tx-count">0 transactions</p>
+                        </div>
+                        <div class="p-2 bg-slate-50 rounded-md"><i data-lucide="dollar-sign" class="w-5 h-5 text-slate-600"></i></div>
+                    </div>
+                    <!-- KPI 2 -->
+                    <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Volume Sold</p>
+                            <h3 class="text-2xl font-bold text-slate-800 mt-1" id="kpi-volume">0</h3>
+                            <p class="text-xs text-slate-500 mt-1">Units (Case/Btl)</p>
+                        </div>
+                        <div class="p-2 bg-slate-50 rounded-md"><i data-lucide="wine" class="w-5 h-5 text-slate-600"></i></div>
+                    </div>
+                    <!-- KPI 3 -->
+                    <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Active Accounts</p>
+                            <h3 class="text-2xl font-bold text-slate-800 mt-1" id="kpi-accounts">0</h3>
+                            <p class="text-xs text-slate-500 mt-1">Unique buyers</p>
+                        </div>
+                        <div class="p-2 bg-slate-50 rounded-md"><i data-lucide="map" class="w-5 h-5 text-slate-600"></i></div>
+                    </div>
+                    <!-- KPI 4 -->
+                    <div class="bg-white p-5 rounded-lg border border-slate-200 shadow-sm flex items-start justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Top Varietal</p>
+                            <h3 class="text-2xl font-bold text-slate-800 mt-1" id="kpi-top-varietal">N/A</h3>
+                            <p class="text-xs text-slate-500 mt-1">By Revenue</p>
+                        </div>
+                        <div class="p-2 bg-slate-50 rounded-md"><i data-lucide="award" class="w-5 h-5 text-slate-600"></i></div>
+                    </div>
+                </div>
+
+                <!-- Charts Row 1 -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Vineyard Chart -->
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm lg:col-span-2">
+                        <h3 class="font-bold text-slate-800 mb-6 flex items-center">
+                            <i data-lucide="mountain" class="w-4 h-4 mr-2 text-slate-400"></i>
+                            Revenue by Vineyard (Ried)
+                        </h3>
+                        <div class="h-72 w-full relative">
+                            <canvas id="chart-vineyard"></canvas>
+                        </div>
+                    </div>
+                    <!-- Varietal Pie -->
+                    <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                        <h3 class="font-bold text-slate-800 mb-6 flex items-center">
+                            <i data-lucide="droplets" class="w-4 h-4 mr-2 text-slate-400"></i>
+                            Varietal Split
+                        </h3>
+                        <div class="h-72 w-full relative flex items-center justify-center">
+                            <canvas id="chart-varietal"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline Chart -->
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <h3 class="font-bold text-slate-800 mb-6 flex items-center">
+                        <i data-lucide="trending-up" class="w-4 h-4 mr-2 text-slate-400"></i>
+                        Sales Timeline
+                    </h3>
+                    <div class="h-64 w-full relative">
+                        <canvas id="chart-timeline"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WHITE SPACE REPORT VIEW -->
+            <div id="view-whitespace" class="space-y-6 hidden">
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm mb-6">
+                    <h2 class="text-lg font-bold text-slate-800 mb-4">Cross-Sell Opportunities</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="p-4 bg-yellow-50 rounded-lg border border-yellow-100">
+                            <h4 class="font-semibold text-yellow-800 text-sm uppercase">Riesling Gap</h4>
+                            <p class="text-2xl font-bold text-slate-800 mt-2" id="ws-riesling-gap">0</p>
+                            <p class="text-xs text-slate-500 mt-1">Accounts buying Gruner but not Riesling</p>
+                        </div>
+                        <div class="p-4 bg-green-50 rounded-lg border border-green-100">
+                            <h4 class="font-semibold text-green-800 text-sm uppercase">Gruner Gap</h4>
+                            <p class="text-2xl font-bold text-slate-800 mt-2" id="ws-gruner-gap">0</p>
+                            <p class="text-xs text-slate-500 mt-1">Accounts buying Riesling but not Gruner</p>
+                        </div>
+                        <div class="p-4 bg-slate-50 rounded-lg border border-slate-100">
+                            <h4 class="font-semibold text-slate-700 text-sm uppercase">Account Penetration</h4>
+                            <p class="text-2xl font-bold text-slate-800 mt-2" id="ws-avg-skus">0</p>
+                            <p class="text-xs text-slate-500 mt-1">Avg. Unique Vineyards per Account</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-800">Product Penetration Matrix</h3>
+                            <p class="text-sm text-slate-500">Top Accounts vs. Top Vineyards</p>
+                        </div>
+                        <div class="flex items-center space-x-2 text-xs text-slate-500">
+                            <span class="flex items-center"><div class="w-3 h-3 bg-slate-900 rounded-sm mr-1"></div> Purchased</span>
+                            <span class="flex items-center ml-2"><div class="w-3 h-3 bg-slate-50 border border-slate-200 rounded-sm mr-1"></div> Opportunity</span>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left" id="whitespace-table">
+                            <!-- Populated via JS -->
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DATA VIEW -->
+            <div id="view-data" class="bg-white p-8 rounded-xl border border-slate-200 shadow-sm max-w-3xl mx-auto hidden">
+                <div class="text-center mb-8">
+                    <div class="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i data-lucide="upload" class="w-6 h-6 text-slate-600"></i>
+                    </div>
+                    <h2 class="text-xl font-bold text-slate-900">Import Your Data</h2>
+                    <p class="text-slate-500 mt-2">
+                        Since I cannot access your live Google Sheet directly, please copy the rows from your spreadsheet and paste them below.
+                    </p>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="bg-blue-50 p-4 rounded-lg text-sm text-blue-800 flex items-start space-x-3">
+                        <i data-lucide="info" class="w-5 h-5 flex-shrink-0"></i>
+                        <div>
+                            <p class="font-bold">Recommended Columns:</p>
+                            <p>Date | Account | Item (Wine) | Quantity | Total ($)</p>
+                            <p class="mt-1 text-xs opacity-75">The dashboard will attempt to automatically detect these fields.</p>
+                        </div>
+                    </div>
+
+                    <textarea id="data-input"
+                        class="w-full h-64 p-4 border border-slate-300 rounded-lg font-mono text-xs focus:ring-2 focus:ring-slate-500 focus:border-transparent outline-none"
+                        placeholder="Paste your data here...&#10;Example:&#10;2025-01-01, Chef's Table, Riesling Steinertal, 2, 840.00&#10;..."></textarea>
+
+                    <div class="flex space-x-3">
+                        <button onclick="handleDataUpload()" class="flex-1 py-3 bg-slate-900 text-white rounded-lg font-bold hover:bg-slate-800 transition-colors">
+                            Visualize Data
+                        </button>
+                        <button onclick="resetSampleData()" class="px-6 py-3 bg-white border border-slate-300 text-slate-600 rounded-lg font-medium hover:bg-slate-50 transition-colors">
+                            Reset to Demo
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // --- CONSTANTS & CONFIG ---
+        const COLORS = {
+            primary: '#2c3e50', // Slate
+            secondary: '#64748b', // Light Slate
+            accent: '#eebb4d', // Riesling Gold
+            accent2: '#7fb069', // Gruner Green
+            other: '#94a3b8'
+        };
+
+        const SAMPLE_DATA = [
+            { account: "CHEF'S TABLE", date: "2025-11-21", wine: "Tegernseerhof, Riesling, Smaragd, Steinertal", variety: "Riesling", vineyard: "Steinertal", quantity: 2, total: 840.00 },
+            { account: "BROOKLYN WINE EXCHANGE", date: "2025-02-07", wine: "Tegernseerhof, Gruner Veltliner, Bergdistel, Smaragd", variety: "Grüner Veltliner", vineyard: "Bergdistel", quantity: 3, total: 810.00 },
+            { account: "FRANKLY WINES", date: "2025-11-21", wine: "Tegernseerhof, Riesling, Loibenberg, Smaragd", variety: "Riesling", vineyard: "Loibenberg", quantity: 0.5, total: 198.00 },
+            { account: "FRANKLY WINES", date: "2025-11-21", wine: "Tegernseerhof, Riesling, Smaragd, Kellerberg", variety: "Riesling", vineyard: "Kellerberg", quantity: 0.5, total: 210.00 },
+            { account: "GJELINA - NY", date: "2025-04-23", wine: "Tegernseerhof, Gruner Veltliner, Superin, Federspiel", variety: "Grüner Veltliner", vineyard: "Superin", quantity: 3, total: 648.00 },
+            { account: "GJELINA - NY", date: "2025-04-10", wine: "Tegernseerhof, Gruner Veltliner, Superin, Federspiel", variety: "Grüner Veltliner", vineyard: "Superin", quantity: 3, total: 648.00 },
+            { account: "PORTALE RESTAURANT", date: "2025-08-19", wine: "Tegernseerhof, Gruner Veltliner, Bergdistel, Smaragd", variety: "Grüner Veltliner", vineyard: "Bergdistel", quantity: 0.5, total: 150.00 },
+            { account: "SAINT JULIVERT", date: "2025-08-27", wine: "Tegernseerhof, Gruner Veltliner, Hohereck, Smaragd", variety: "Grüner Veltliner", vineyard: "Hohereck", quantity: 0.5, total: 216.00 },
+            { account: "WALLSÉ", date: "2025-08-25", wine: "Tegernseerhof, Riesling, Smaragd, Kellerberg", variety: "Riesling", vineyard: "Kellerberg", quantity: 1, total: 420.00 },
+            { account: "WALLSÉ", date: "2025-08-25", wine: "Tegernseerhof, Gruner Veltliner, Hohereck, Smaragd", variety: "Grüner Veltliner", vineyard: "Hohereck", quantity: 1, total: 432.00 },
+            { account: "WALLSÉ", date: "2025-08-25", wine: "Tegernseerhof, Riesling, Smaragd, Steinertal", variety: "Riesling", vineyard: "Steinertal", quantity: 1, total: 420.00 },
+        ];
+
+        // --- STATE ---
+        let currentState = {
+            data: [...SAMPLE_DATA],
+            isCustom: false
+        };
+
+        let charts = {};
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateDashboard();
+        });
+
+        // --- TAB LOGIC ---
+        function switchTab(tabName) {
+            const views = ['dashboard', 'whitespace', 'data'];
+            const navs = ['nav-dashboard', 'nav-whitespace', 'nav-data'];
+            const pageTitle = document.getElementById('page-title');
+
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                if (v === tabName) el.classList.remove('hidden');
+                else el.classList.add('hidden');
+            });
+
+            navs.forEach(n => {
+                const el = document.getElementById(n);
+                if (n === `nav-${tabName}`) {
+                    el.classList.add('bg-slate-800', 'text-white');
+                    el.classList.remove('hover:bg-slate-800/50');
+                } else {
+                    el.classList.remove('bg-slate-800', 'text-white');
+                    el.classList.add('hover:bg-slate-800/50');
+                }
+            });
+
+            if (tabName === 'dashboard') {
+                pageTitle.innerText = "Performance Overview";
+                updateCharts();
+            } else if (tabName === 'whitespace') {
+                pageTitle.innerText = "White Space Analysis";
+                updateWhiteSpace();
+            } else {
+                pageTitle.innerText = "Data Management";
+            }
+        }
+
+        // --- WHITE SPACE LOGIC ---
+        function updateWhiteSpace() {
+            const table = document.getElementById('whitespace-table');
+            const data = currentState.data;
+            
+            // 1. Get Top Accounts (by Total Rev) - Top 15
+            const accountTotals = {};
+            data.forEach(d => { accountTotals[d.account] = (accountTotals[d.account] || 0) + d.total; });
+            const topAccounts = Object.keys(accountTotals).sort((a,b) => accountTotals[b] - accountTotals[a]).slice(0, 15);
+
+            // 2. Get Top Vineyards (by Volume/Occurrence) - Top 6
+            const vineyardTotals = {};
+            data.forEach(d => { vineyardTotals[d.vineyard] = (vineyardTotals[d.vineyard] || 0) + d.quantity; });
+            const topVineyards = Object.keys(vineyardTotals).sort((a,b) => vineyardTotals[b] - vineyardTotals[a]).slice(0, 6);
+
+            // 3. Build Matrix
+            let html = `<thead class="bg-slate-50 text-slate-500 font-medium border-b border-slate-200">
+                <tr>
+                    <th class="px-6 py-4 w-1/4">Account</th>`;
+            
+            topVineyards.forEach(v => {
+                html += `<th class="px-4 py-4 text-center text-xs font-bold uppercase tracking-wider">${v}</th>`;
+            });
+            html += `</tr></thead><tbody class="divide-y divide-slate-100">`;
+
+            topAccounts.forEach(acc => {
+                html += `<tr><td class="px-6 py-4 font-medium text-slate-900">${acc}</td>`;
+                topVineyards.forEach(v => {
+                    // Check if this account purchased this vineyard
+                    const hasPurchased = data.some(d => d.account === acc && d.vineyard === v);
+                    
+                    if (hasPurchased) {
+                        html += `<td class="px-4 py-4 text-center bg-slate-50/50"><div class="mx-auto w-2.5 h-2.5 rounded-full bg-slate-800"></div></td>`;
+                    } else {
+                        html += `<td class="px-4 py-4 text-center whitespace-cell cursor-default" title="Opportunity: ${acc} has not bought ${v}"><span class="text-slate-200 text-lg">&middot;</span></td>`;
+                    }
+                });
+                html += `</tr>`;
+            });
+            html += `</tbody>`;
+            table.innerHTML = html;
+
+            // 4. Calculate Gaps
+            const accountsBuyingRiesling = new Set(data.filter(d => d.variety === 'Riesling').map(d => d.account));
+            const accountsBuyingGruner = new Set(data.filter(d => d.variety === 'Grüner Veltliner').map(d => d.account));
+            
+            // Gap: Buying Gruner BUT NOT Riesling
+            let rieslingGap = 0;
+            accountsBuyingGruner.forEach(acc => {
+                if (!accountsBuyingRiesling.has(acc)) rieslingGap++;
+            });
+
+            // Gap: Buying Riesling BUT NOT Gruner
+            let grunerGap = 0;
+            accountsBuyingRiesling.forEach(acc => {
+                if (!accountsBuyingGruner.has(acc)) grunerGap++;
+            });
+
+            // Avg Vineyards per Account
+            let totalUniqueVineyards = 0;
+            const allAccounts = new Set(data.map(d => d.account));
+            allAccounts.forEach(acc => {
+                const uniqueV = new Set(data.filter(d => d.account === acc).map(d => d.vineyard));
+                totalUniqueVineyards += uniqueV.size;
+            });
+            const avgSkus = (totalUniqueVineyards / allAccounts.size).toFixed(1);
+
+            document.getElementById('ws-riesling-gap').innerText = rieslingGap;
+            document.getElementById('ws-gruner-gap').innerText = grunerGap;
+            document.getElementById('ws-avg-skus').innerText = avgSkus;
+        }
+
+
+        // --- DATA PROCESSING ---
+        function handleDataUpload() {
+            const input = document.getElementById('data-input').value;
+            const parsed = parseCSV(input);
+            if (parsed && parsed.length > 0) {
+                currentState.data = parsed;
+                currentState.isCustom = true;
+                updateDashboard();
+                switchTab('dashboard');
+                document.getElementById('data-input').value = ""; // Clear input
+            } else {
+                alert("Could not parse data. Please use format: Date, Account, Wine, Qty, Total");
+            }
+        }
+
+        function resetSampleData() {
+            currentState.data = [...SAMPLE_DATA];
+            currentState.isCustom = false;
+            updateDashboard();
+            switchTab('dashboard');
+        }
+
+        function parseCSV(text) {
+            const lines = text.trim().split('\n');
+            if (lines.length < 2) return null;
+
+            const headers = lines[0].toLowerCase().split(/[,\t]/);
+            const isHeaderRow = headers.some(h => h.includes('date') || h.includes('account') || h.includes('wine') || h.includes('total'));
+            const startIndex = isHeaderRow ? 1 : 0;
+            const data = [];
+
+            for (let i = startIndex; i < lines.length; i++) {
+                // Split by comma, handling potential quotes crudely
+                const row = lines[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(s => s.trim().replace(/^"|"$/g, ''));
+                if (row.length < 3) continue; // Skip invalid lines
+
+                // Attempt to identify columns based on content
+                let date = row.find(c => c.match(/\d{1,4}[-/]\d{1,2}[-/]\d{1,4}/)) || "2025-01-01";
+                
+                // Find money value
+                let totalStr = row.find(c => c.match(/^\$?\d+[\.,]?\d*$/) && !c.match(/\d{4}-\d{2}-\d{2}/)); 
+                let total = parseFloat((totalStr || "0").replace(/[$,]/g, ''));
+
+                // Find quantity (small number, not the total)
+                let qtyStr = row.find(c => c.match(/^\d+[\.,]?\d*$/) && parseFloat(c) < 1000 && parseFloat(c) !== total);
+                let qty = parseFloat(qtyStr || "1");
+
+                // Remaining text columns
+                const textCols = row.filter(c => c !== date && c !== totalStr && c !== qtyStr);
+                
+                let wine = textCols[0] || "Unknown Wine";
+                let account = textCols[1] || "Unknown Account";
+
+                // Heuristic swap
+                if (account.length > wine.length && account.toLowerCase().includes('tegernseerhof')) {
+                    [wine, account] = [account, wine];
+                }
+
+                // Derived fields
+                let variety = "Other";
+                if (wine.toLowerCase().includes('riesling')) variety = "Riesling";
+                if (wine.toLowerCase().includes('veltliner') || wine.toLowerCase().includes('gruner')) variety = "Grüner Veltliner";
+
+                let vineyard = "Estate";
+                ["Steinertal", "Kellerberg", "Loibenberg", "Bergdistel", "Superin", "Hohereck", "Schutt"].forEach(v => {
+                    if (wine.toLowerCase().includes(v.toLowerCase())) vineyard = v;
+                });
+
+                data.push({ date, account, wine, quantity: qty, total, variety, vineyard });
+            }
+            return data;
+        }
+
+        // --- DASHBOARD UPDATES ---
+        function updateDashboard() {
+            // Update UI State Labels
+            const statusEl = document.getElementById('data-status');
+            const demoBadge = document.getElementById('demo-badge');
+            
+            if (currentState.isCustom) {
+                statusEl.innerText = "Viewing Custom Data";
+                demoBadge.style.display = 'none';
+            } else {
+                statusEl.innerText = "Viewing Sample Data";
+                demoBadge.style.display = 'inline-block';
+            }
+
+            // Calculations
+            const totalRev = currentState.data.reduce((a, b) => a + b.total, 0);
+            const totalVol = currentState.data.reduce((a, b) => a + b.quantity, 0);
+            const accounts = new Set(currentState.data.map(d => d.account)).size;
+
+            // KPI DOM Updates
+            document.getElementById('kpi-revenue').innerText = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(totalRev);
+            document.getElementById('kpi-volume').innerText = Math.round(totalVol);
+            document.getElementById('kpi-accounts').innerText = accounts;
+            document.getElementById('kpi-tx-count').innerText = `${currentState.data.length} transactions`;
+
+            // Aggregations
+            const varietalMap = {};
+            currentState.data.forEach(d => { varietalMap[d.variety] = (varietalMap[d.variety] || 0) + d.total; });
+            const varietalData = Object.entries(varietalMap).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value);
+            
+            document.getElementById('kpi-top-varietal').innerText = varietalData.length ? varietalData[0].name : "N/A";
+
+            const vineyardMap = {};
+            currentState.data.forEach(d => { vineyardMap[d.vineyard] = (vineyardMap[d.vineyard] || 0) + d.total; });
+            const vineyardData = Object.entries(vineyardMap).map(([name, value]) => ({ name, value })).sort((a,b) => b.value - a.value);
+
+            const timelineMap = {};
+            currentState.data.forEach(d => {
+                const month = d.date.substring(0, 7); // YYYY-MM
+                timelineMap[month] = (timelineMap[month] || 0) + d.total;
+            });
+            const timelineData = Object.entries(timelineMap).sort().map(([name, value]) => ({ name, value }));
+
+            // Update Charts
+            renderCharts(vineyardData, varietalData, timelineData);
+            
+            // We call updateWhiteSpace manually when switching tabs usually, but good to have prepared
+            if (!document.getElementById('view-whitespace').classList.contains('hidden')) {
+                updateWhiteSpace();
+            }
+        }
+
+        function renderCharts(vineyardData, varietalData, timelineData) {
+            // Destroy existing charts if they exist
+            if (charts.vineyard) charts.vineyard.destroy();
+            if (charts.varietal) charts.varietal.destroy();
+            if (charts.timeline) charts.timeline.destroy();
+
+            // 1. Vineyard Chart (Horizontal Bar)
+            const ctxVineyard = document.getElementById('chart-vineyard').getContext('2d');
+            charts.vineyard = new Chart(ctxVineyard, {
+                type: 'bar',
+                data: {
+                    labels: vineyardData.map(d => d.name),
+                    datasets: [{
+                        label: 'Revenue',
+                        data: vineyardData.map(d => d.value),
+                        backgroundColor: COLORS.primary,
+                        borderRadius: 4,
+                        barThickness: 20
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // 2. Varietal Pie
+            const ctxVarietal = document.getElementById('chart-varietal').getContext('2d');
+            charts.varietal = new Chart(ctxVarietal, {
+                type: 'doughnut',
+                data: {
+                    labels: varietalData.map(d => d.name),
+                    datasets: [{
+                        data: varietalData.map(d => d.value),
+                        backgroundColor: varietalData.map(d => {
+                            if (d.name === 'Riesling') return COLORS.accent;
+                            if (d.name === 'Grüner Veltliner') return COLORS.accent2;
+                            return COLORS.other;
+                        }),
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '60%',
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+
+            // 3. Timeline Line
+            const ctxTimeline = document.getElementById('chart-timeline').getContext('2d');
+            charts.timeline = new Chart(ctxTimeline, {
+                type: 'line',
+                data: {
+                    labels: timelineData.map(d => d.name),
+                    datasets: [{
+                        label: 'Sales',
+                        data: timelineData.map(d => d.value),
+                        borderColor: COLORS.primary,
+                        backgroundColor: COLORS.primary,
+                        tension: 0.3,
+                        pointRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false } },
+                        y: { 
+                            grid: { color: '#f1f5f9' },
+                            ticks: { callback: (val) => '$' + val }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
